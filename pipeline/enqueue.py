@@ -72,7 +72,7 @@ def main():
     # .github/workflows/ingest.yml onu Release'e taşır, queue/ dosyasını main'e yazar ve dalı siler.
     branch = f"inbox/{vid}"
     wt = os.path.join("/tmp", "inbox-" + vid)
-    sh("git", "fetch", "origin", "main")
+    sh("git", "fetch", "origin", "+main:refs/remotes/origin/main")
     sh("git", "worktree", "add", "-b", branch, wt, "origin/main")
     try:
         d = os.path.join(wt, "inbox", vid); os.makedirs(d, exist_ok=True)
