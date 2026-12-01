@@ -13,7 +13,11 @@ python3 -c "import playwright, numpy, PIL" 2>/dev/null || pip install -q playwri
 which ffmpeg || pip install -q imageio-ffmpeg
 git pull --rebase origin main
 ```
-Chromium hazır: `pipeline/render.py` onu `/opt/pw-browsers` içinde kendisi bulur. `playwright install` çalıştırma.
+Chromium hazır. `playwright install` çalıştırma. Kitin kendi `tools/render.py` aracı (önizleme kareleri) için tarayıcı yolunu her komutta ver:
+```bash
+export CHROME=$(ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome | tail -1)
+```
+`pipeline/render.py` yolu kendisi bulur.
 
 ## 1. Konu seç
 - `queue/*.json` içindeki `topic` ve `title` alanlarını oku. Daha önce işlenmiş bir konuyu ya da olayı **tekrar etme**.
