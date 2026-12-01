@@ -79,7 +79,8 @@ def main():
         shutil.copy(mp4, os.path.join(d, asset_name))
         json.dump(item, open(os.path.join(d, "item.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
         subprocess.run(["git", "add", "inbox"], cwd=wt, check=True)
-        subprocess.run(["git", "commit", "-qm", f"Gelen video: {meta['title']}"], cwd=wt, check=True)
+        subprocess.run(["git", "-c", "user.name=shorts-bot", "-c", "user.email=shorts-bot@users.noreply.github.com",
+                        "commit", "-qm", f"Gelen video: {meta['title']}"], cwd=wt, check=True)
         for i in range(4):
             r = subprocess.run(["git", "-c", "http.postBuffer=524288000", "push", "origin", f"HEAD:refs/heads/{branch}"],
                                cwd=wt, capture_output=True, text=True)

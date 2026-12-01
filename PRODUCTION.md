@@ -81,8 +81,10 @@ python3 $P/tools/finish.py $P "<Başlık>"
 ```bash
 python3 pipeline/enqueue.py $P
 ```
-Bu komut MP4'ü GitHub Release'e yükler ve `queue/<id>.json` dosyasını commit edip push eder. Yayını GitHub Actions yapar
-(`.github/workflows/publish.yml`, Türkiye saatiyle 12:07, 17:07 ve 21:07).
+Bu komut videoyu geçici bir `inbox/<id>` dalına push eder. `.github/workflows/ingest.yml` birkaç dakika içinde videoyu
+GitHub Release'e taşır ve `queue/<id>.json` dosyasını main'e ekler. Bu oturumdan Release oluşturmaya çalışma (izin yok).
+Yayını `.github/workflows/publish.yml` yapar (Türkiye saatiyle 12:07, 17:07 ve 21:07).
+İstersen `gh api "repos/<sahip>/<depo>/actions/runs?per_page=1"` ile ingest görevinin başarılı olduğunu kontrol et.
 
 ## 7. Rapor
 En sonda kısa bir özet yaz: başlık, süre, konu, doğruluk durumu, kuyrukta bekleyen video sayısı ve varsa sorunlar.
