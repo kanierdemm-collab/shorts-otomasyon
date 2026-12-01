@@ -1,0 +1,25 @@
+name: Instagram anahtarini yenile
+
+# Instagram uzun ömürlü anahtarı 60 gün geçerli. Her pazartesi yenilenir ve secret güncellenir.
+on:
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Yenile
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_SECRETS_PAT }}
+        run: |
+          if [ -z "$IG_ACCESS_TOKEN" ]; then echo "IG_ACCESS_TOKEN yok, atlanıyor"; exit 0; fi
+          resp=$(curl -sS --fail-with-body "https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${IG_ACCESS_TOKEN}") || { echo "yenileme başarısız: $resp" | sed "s/${IG_ACCESS_TOKEN}/***/g"; exit 1; }
+          new=$(echo "$resp" | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+          days=$(echo "$resp" | python3 -c "import sys,json; print(json.load(sys.stdin).get('expires_in',0)//86400)")
+          echo "::add-mask::$new"
+          echo "yeni anahtar $days gün geçerli"
+          if [ -z "$GH_TOKEN" ]; then echo "::warning::GH_SECRETS_PAT yok: yeni anahtar secret'a yazılamadı"; exit 0; fi
+          printf '%s' "$new" | gh secret set IG_ACCESS_TOKEN --repo "$GITHUB_REPOSITORY"
