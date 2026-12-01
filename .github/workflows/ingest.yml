@@ -1,0 +1,55 @@
+name: Kuyruga al
+
+# Claude oturumları inbox/<id> dalına video push eder. Bu görev videoyu Release'e taşır,
+# queue/<id>.json dosyasını main'e ekler ve geçici dalı siler.
+on:
+  push:
+    branches: ["inbox/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Gelen videoları işle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "shorts-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branches=$(git ls-remote --heads origin 'inbox/*' | awk '{print $2}' | sed 's#refs/heads/##')
+          [ -z "$branches" ] && { echo "inbox boş"; exit 0; }
+          for b in $branches; do
+            echo "== $b"
+            git fetch --depth 1 origin "$b"
+            rm -rf /tmp/in && mkdir -p /tmp/in
+            git archive FETCH_HEAD inbox | tar -x -C /tmp/in
+            for d in /tmp/in/inbox/*/; do
+              id=$(basename "$d")
+              tag=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['release_tag'])" "$d/item.json")
+              title=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['title'][:100])" "$d/item.json")
+              if ! gh release view "$tag" >/dev/null 2>&1; then
+                gh release create "$tag" "$d/video.mp4" --title "$title" --notes "Yayın kuyruğu: queue/$id.json" --latest=false
+              fi
+              mkdir -p queue
+              [ -f "queue/$id.json" ] || cp "$d/item.json" "queue/$id.json"
+            done
+            git add queue
+            if ! git diff --cached --quiet; then
+              git commit -m "Kuyruğa eklendi: $b"
+              for i in 1 2 3 4; do git pull --rebase origin main && git push origin HEAD:main && break; sleep $((i*5)); done
+            fi
+            git push origin --delete "$b"
+          done
