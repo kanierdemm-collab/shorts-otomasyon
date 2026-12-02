@@ -81,10 +81,13 @@ python3 $P/tools/finish.py $P "<Başlık>"
 ```bash
 python3 pipeline/enqueue.py $P
 ```
-Bu komut videoyu geçici bir `inbox/<id>` dalına push eder. `.github/workflows/ingest.yml` birkaç dakika içinde videoyu
+Bu komut videoyu geçici bir `claude/inbox-<id>` dalına push eder. `.github/workflows/ingest.yml` birkaç dakika içinde videoyu
 GitHub Release'e taşır ve `queue/<id>.json` dosyasını main'e ekler. Bu oturumdan Release oluşturmaya çalışma (izin yok).
 Yayını `.github/workflows/publish.yml` yapar (Türkiye saatiyle 12:07, 17:07 ve 21:07).
 İstersen `gh api "repos/<sahip>/<depo>/actions/runs?per_page=1"` ile ingest görevinin başarılı olduğunu kontrol et.
+
+Push 403 verirse (depo bu oturumun yetkili depoları arasında değil) dur. Bitmiş videoyu `git add` ile depoya **koyma**,
+`main` dalına commit'leme; sadece nedenini raporla.
 
 ## 7. Rapor
 En sonda kısa bir özet yaz: başlık, süre, konu, doğruluk durumu, kuyrukta bekleyen video sayısı ve varsa sorunlar.

@@ -5,9 +5,9 @@ Kullanım:  python3 pipeline/enqueue.py <proje>
 Girdi : <proje>/out/*.mp4  +  <proje>/meta.json:
         {"title": "...", "description": "...", "tags": ["..."], "ig_caption": "...", "topic": "...", "facts": "documented|disputed|legend"}
 Yapılanlar:
-  1) MP4 + kuyruk kaydı geçici `inbox/<id>` dalına push edilir
+  1) MP4 + kuyruk kaydı geçici `claude/inbox-<id>` dalına push edilir
   2) .github/workflows/ingest.yml MP4'ü GitHub Release'e yükler (Instagram videoyu bu herkese açık bağlantıdan alır),
-     queue/<id>.json dosyasını main'e yazar ve inbox dalını siler
+     queue/<id>.json dosyasını main'e yazar ve geçici dalı siler
   3) .github/workflows/publish.yml sıradaki yayın saatinde yayınlar
 """
 import datetime, glob, json, os, re, shutil, subprocess, sys, time
@@ -70,7 +70,7 @@ def main():
     }
     # Bulut oturumları Release oluşturamaz: video geçici bir inbox/ dalına push edilir,
     # .github/workflows/ingest.yml onu Release'e taşır, queue/ dosyasını main'e yazar ve dalı siler.
-    branch = f"inbox/{vid}"
+    branch = f"claude/inbox-{vid}"
     wt = os.path.join("/tmp", "inbox-" + vid)
     sh("git", "fetch", "origin", "+main:refs/remotes/origin/main")
     sh("git", "worktree", "add", "-b", branch, wt, "origin/main")
