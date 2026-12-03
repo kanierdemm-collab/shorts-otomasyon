@@ -8,7 +8,7 @@ Ortam değişkenleri (GitHub Secrets / Variables):
   YOUTUBE_ENABLED, YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
   INSTAGRAM_ENABLED, IG_ACCESS_TOKEN, IG_USER_ID (boşsa /me'den okunur)
   DRY_RUN=true  -> hiçbir şey yüklemeden ne yapılacağını yazar
-Bayraklar:  --only youtube|instagram   --id <kuyruk-id>
+Bayraklar:  --only youtube|instagram   --id <kuyruk-id>   --check (yüklemeden anahtarları doğrula)
 """
 import argparse, glob, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
@@ -48,12 +48,15 @@ def download(url, dst):
 
 
 # ------------------------------------------------------------------ YouTube
-def yt_token():
+def yt_token_response():
     body = urllib.parse.urlencode({
         "client_id": os.environ["YT_CLIENT_ID"], "client_secret": os.environ["YT_CLIENT_SECRET"],
         "refresh_token": os.environ["YT_REFRESH_TOKEN"], "grant_type": "refresh_token"}).encode()
-    r = http("POST", "https://oauth2.googleapis.com/token", body, {"Content-Type": "application/x-www-form-urlencoded"})
-    return r["access_token"]
+    return http("POST", "https://oauth2.googleapis.com/token", body, {"Content-Type": "application/x-www-form-urlencoded"})
+
+
+def yt_token():
+    return yt_token_response()["access_token"]
 
 
 def yt_description(item):
@@ -145,6 +148,34 @@ PLATFORMS = {"youtube": publish_youtube, "instagram": publish_instagram}
 NEEDS = {"youtube": ["YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"], "instagram": ["IG_ACCESS_TOKEN"]}
 
 
+def check_credentials(only):
+    """Hiçbir şey yüklemeden anahtarların geçerli olduğunu doğrular (YOUTUBE_ENABLED/INSTAGRAM_ENABLED gerekmez)."""
+    ok = True; out = []
+    if only in (None, "youtube"):
+        if not all(os.environ.get(k) for k in NEEDS["youtube"]):
+            out.append(f"youtube: eksik secret {[k for k in NEEDS['youtube'] if not os.environ.get(k)]}"); ok = False
+        else:
+            try:
+                r = yt_token_response()
+                scope = r.get("scope", "?")
+                good = "youtube.upload" in scope
+                out.append(f"youtube: anahtar GEÇERLİ · izin: {scope} · {'yükleme izni var' if good else 'UYARI: youtube.upload izni yok'}")
+                ok = ok and good
+            except Exception as e:  # noqa: BLE001
+                out.append(f"youtube: anahtar GEÇERSİZ -> {str(e)[:400]}"); ok = False
+    if only in (None, "instagram"):
+        tok = os.environ.get("IG_ACCESS_TOKEN")
+        if not tok:
+            out.append("instagram: IG_ACCESS_TOKEN yok (henüz eklenmedi)")
+        else:
+            try:
+                r = http("GET", f"{IG_API}/me?fields=user_id,username&access_token={urllib.parse.quote(tok)}")
+                out.append(f"instagram: anahtar GEÇERLİ · hesap: @{r.get('username', '?')}")
+            except Exception as e:  # noqa: BLE001
+                out.append(f"instagram: anahtar GEÇERSİZ -> {str(e)[:400]}"); ok = False
+    return ok, "\n".join(out)
+
+
 def load_queue():
     items = []
     for p in sorted(glob.glob(os.path.join(ROOT, "queue", "*.json"))):
@@ -153,8 +184,13 @@ def load_queue():
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--only"); ap.add_argument("--id")
+    ap = argparse.ArgumentParser(); ap.add_argument("--only"); ap.add_argument("--id"); ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
+    if a.check:
+        ok, text = check_credentials(a.only); print(text)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            open(os.environ["GITHUB_STEP_SUMMARY"], "a").write("### Anahtar kontrolü\n```\n" + text + "\n```\n")
+        sys.exit(0 if ok else 1)
     dry = os.environ.get("DRY_RUN", "").lower() == "true"
     queue = load_queue(); failed = False; summary = []
     for plat, fn in PLATFORMS.items():

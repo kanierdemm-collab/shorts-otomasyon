@@ -13,6 +13,10 @@ on:
         description: "Deneme (hiçbir şey yüklenmez)"
         type: boolean
         default: false
+      check:
+        description: "Sadece anahtarları doğrula (hiçbir şey yüklenmez)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -37,9 +41,14 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           DRY_RUN: ${{ inputs.dry_run }}
+          ONLY: ${{ inputs.only }}
+          CHECK: ${{ inputs.check }}
         run: |
           set +e
-          if [ -n "${{ inputs.only }}" ]; then python3 publish/publish.py --only "${{ inputs.only }}"; else python3 publish/publish.py; fi
+          args=""
+          [ "$CHECK" = "true" ] && args="$args --check"
+          [ -n "$ONLY" ] && args="$args --only $ONLY"
+          python3 publish/publish.py $args
           echo "RC=$?" >> "$GITHUB_ENV"
       - name: Kuyruk durumunu kaydet
         run: |
