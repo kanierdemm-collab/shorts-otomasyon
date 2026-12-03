@@ -50,8 +50,8 @@ def download(url, dst):
 # ------------------------------------------------------------------ YouTube
 def yt_token_response():
     body = urllib.parse.urlencode({
-        "client_id": os.environ["YT_CLIENT_ID"], "client_secret": os.environ["YT_CLIENT_SECRET"],
-        "refresh_token": os.environ["YT_REFRESH_TOKEN"], "grant_type": "refresh_token"}).encode()
+        "client_id": os.environ["YT_CLIENT_ID"].strip(), "client_secret": os.environ["YT_CLIENT_SECRET"].strip(),
+        "refresh_token": os.environ["YT_REFRESH_TOKEN"].strip(), "grant_type": "refresh_token"}).encode()
     return http("POST", "https://oauth2.googleapis.com/token", body, {"Content-Type": "application/x-www-form-urlencoded"})
 
 
@@ -127,7 +127,7 @@ def ig_container(uid, tok, item, video_url):
 
 
 def publish_instagram(item, _path):
-    tok = os.environ["IG_ACCESS_TOKEN"]; uid = ig_user_id(tok)
+    tok = os.environ["IG_ACCESS_TOKEN"].strip(); uid = ig_user_id(tok)
     try:
         cid = ig_container(uid, tok, item, item["video_url"])
     except PublishError as e:
@@ -177,7 +177,7 @@ def check_credentials(only):
             except Exception as e:  # noqa: BLE001
                 out.append(f"youtube: anahtar GEÇERSİZ -> {str(e)[:400]}"); ok = False
     if only in (None, "instagram"):
-        tok = os.environ.get("IG_ACCESS_TOKEN")
+        tok = (os.environ.get("IG_ACCESS_TOKEN") or "").strip()
         if not tok:
             out.append("instagram: IG_ACCESS_TOKEN yok (henüz eklenmedi)")
         else:
