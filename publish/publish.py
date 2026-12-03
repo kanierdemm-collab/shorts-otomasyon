@@ -148,6 +148,18 @@ PLATFORMS = {"youtube": publish_youtube, "instagram": publish_instagram}
 NEEDS = {"youtube": ["YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"], "instagram": ["IG_ACCESS_TOKEN"]}
 
 
+def yt_shape():
+    """Secret'ların değerini göstermeden biçimini raporlar (boşluk, uzunluk, başlangıç/bitiş, yer değişikliği)."""
+    cid = os.environ["YT_CLIENT_ID"]; sec = os.environ["YT_CLIENT_SECRET"]; rt = os.environ["YT_REFRESH_TOKEN"]
+    def ws(v): return "boşluk/satır sonu VAR" if v != v.strip() or any(c.isspace() for c in v) else "boşluk yok"
+    num = cid.split("-")[0] if "-" in cid else ""
+    return ("  biçim: "
+            f"CLIENT_ID uzunluk={len(cid)}, .apps.googleusercontent.com ile bitiyor={cid.strip().endswith('.apps.googleusercontent.com')}, "
+            f"proje no={num if num.isdigit() else 'rakam değil'}, GOCSPX ile başlıyor={cid.strip().startswith('GOCSPX')}, {ws(cid)}\n"
+            f"  biçim: CLIENT_SECRET uzunluk={len(sec)}, GOCSPX- ile başlıyor={sec.strip().startswith('GOCSPX-')}, {ws(sec)}\n"
+            f"  biçim: REFRESH_TOKEN uzunluk={len(rt)}, 1// ile başlıyor={rt.strip().startswith('1//')}, {ws(rt)}")
+
+
 def check_credentials(only):
     """Hiçbir şey yüklemeden anahtarların geçerli olduğunu doğrular (YOUTUBE_ENABLED/INSTAGRAM_ENABLED gerekmez)."""
     ok = True; out = []
@@ -155,6 +167,7 @@ def check_credentials(only):
         if not all(os.environ.get(k) for k in NEEDS["youtube"]):
             out.append(f"youtube: eksik secret {[k for k in NEEDS['youtube'] if not os.environ.get(k)]}"); ok = False
         else:
+            out.append(yt_shape())
             try:
                 r = yt_token_response()
                 scope = r.get("scope", "?")
